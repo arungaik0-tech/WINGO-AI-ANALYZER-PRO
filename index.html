@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WINGO AI ANALYZER PRO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080e1c;color:#fff;
+ font-family:Arial,sans-serif;padding:15px
+}
+header{
+ background:linear-gradient(135deg,#102c55,#075985);
+ padding:22px;border-radius:16px;
+ text-align:center;margin-bottom:15px
+}
+h1{font-size:23px;margin:0;color:#45d5ff}
+header p{font-size:12px;color:#c7e8ff}
+.card{
+ background:#111c30;border:1px solid #243956;
+ border-radius:14px;padding:16px;margin-bottom:14px
+}
+.grid{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:10px
+}
+.stat{
+ background:#172740;padding:14px;
+ border-radius:12px;text-align:center
+}
+.stat small{color:#a9bad1}
+.stat h2{margin:9px 0;color:#42d5ff}
+h3{font-size:16px;margin-top:0}
+button{
+ background:#087db9;color:white;border:0;
+ padding:12px;border-radius:9px;
+ font-weight:bold;width:100%;margin-top:8px
+}
+.big{color:#ffae42;font-weight:bold}
+.small{color:#42d5ff;font-weight:bold}
+#timer{font-size:35px;text-align:center;color:#42d5ff}
+#signal{font-size:28px;text-align:center;font-weight:bold}
+.result{
+ display:inline-block;background:#203653;
+ padding:10px;margin:4px;border-radius:8px
+}
+.muted{color:#9eafc7;font-size:12px}
+input{
+ width:100%;padding:12px;background:#0b1425;
+ color:white;border:1px solid #38516e;
+ border-radius:8px;margin-top:8px
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>WINGO AI ANALYZER PRO</h1>
+<p>30 SECONDS • ADVANCED DEMO ANALYTICS</p>
+</header>
+
+<div class="card">
+<h3>⏱️ Demo Live Timer</h3>
+<div id="timer">30</div>
+<p class="muted" style="text-align:center">
+Simulation only — Not Official Results
+</p>
+</div>
+
+<div class="grid">
+<div class="stat">
+<small>Total Results</small>
+<h2 id="total">0</h2>
+</div>
+<div class="stat">
+<small>Latest Number</small>
+<h2 id="latest">--</h2>
+</div>
+<div class="stat">
+<small>Big Count</small>
+<h2 id="bigCount">0</h2>
+</div>
+<div class="stat">
+<small>Small Count</small>
+<h2 id="smallCount">0</h2>
+</div>
+</div>
+
+<div class="card">
+<h3>🤖 AI Pattern Signal</h3>
+<div id="signal">WAITING...</div>
+<p id="signalInfo" class="muted" style="text-align:center">
+Waiting for demo results
+</p>
+<button onclick="analyze()">Analyze Pattern</button>
+</div>
+
+<div class="card">
+<h3>📊 Number Frequency (0–9)</h3>
+<div id="frequency"></div>
+</div>
+
+<div class="card">
+<h3>📈 Recent Results</h3>
+<div id="history">Waiting for results...</div>
+</div>
+
+<div class="card">
+<h3>🧪 Demo Controls</h3>
+<button onclick="startDemo()">Start Demo Mode</button>
+<button onclick="stopDemo()" style="background:#a33">Stop Demo Mode</button>
+<p id="status" class="muted">Demo Mode: OFF</p>
+</div>
+
+<div class="card">
+<h3>➕ Manual Demo Result</h3>
+<input id="manualNumber" type="number"
+min="0" max="9" placeholder="Enter number 0 to 9">
+<button onclick="addManual()">Add Result</button>
+</div>
+
+<footer class="muted" style="text-align:center;padding:15px">
+WINGO AI ANALYZER PRO<br>
+Demo Analytics Only • No Guaranteed Predictions
+</footer>
+
+<script>
+let results=[];
+let running=false;
+let seconds=30;
+let demoInterval=null;
+let timerInterval=null;
+
+function addResult(n){
+ n=Number(n);
+ if(!Number.isInteger(n)||n<0||n>9)return;
+ results.unshift({
+ number:n,
+ size:n>=5?"BIG":"SMALL"
+ });
+ results=results.slice(0,100);
+ updateDashboard();
+}
+
+function updateDashboard(){
+ let big=results.filter(x=>x.size==="BIG").length;
+ let small=results.length-big;
+
+ document.getElementById("total").textContent=results.length;
+ document.getElementById("latest").textContent=
+ results.length?results[0].number:"--";
+ document.getElementById("bigCount").textContent=big;
+ document.getElementById("smallCount").textContent=small;
+
+ document.getElementById("history").innerHTML=
+ results.slice(0,20).map(x=>
+ `<span class="result">${x.number} 
+ <b class="${x.size.toLowerCase()}">${x.size}</b></span>`
+ ).join("")||"Waiting for results...";
+
+ let frequency=Array(10).fill(0);
+ results.forEach(x=>frequency[x.number]++);
+ document.getElementById("frequency").innerHTML=
+ frequency.map((v,i)=>`<div class="result">${i}: ${v}</div>`).join("");
+
+ analyze();
+}
+
+function analyze(){
+ let big=results.filter(x=>x.size==="BIG").length;
+ let small=results.length-big;
+ let signal="WAITING...";
+ let info="Need more demo results";
+
+ if(results.length>=5){
+ if(big>small)signal="BIG";
+ else if(small>big)signal="SMALL";
+ else signal="NO CLEAR SIGNAL";
+
+ info="Based on "+results.length+
+ " demo results. This is a statistical summary, not a prediction guarantee.";
+ }
+ let box=document.getElementById("signal");
+ box.textContent=signal;
+ box.style.color=signal==="BIG"?"#ffae42":
+ signal==="SMALL"?"#42d5ff":"#fff";
+ document.getElementById("signalInfo").textContent=info;
+}
+
+function startDemo(){
+ if(running)return;
+ running=true;
+ document.getElementById("status").textContent="Demo Mode: ON";
+ demoInterval=setInterval(()=>{
+ addResult(Math.floor(Math.random()*10));
+ },30000);
+}
+
+function stopDemo(){
+ running=false;
+ clearInterval(demoInterval);
+ document.getElementById("status").textContent="Demo Mode: OFF";
+}
+
+function addManual(){
+ let input=document.getElementById("manualNumber");
+ if(input.value==="")return;
+ let n=Number(input.value);
+ if(!Number.isInteger(n)||n<0||n>9){
+ alert("Enter number from 0 to 9");
+ return;
+ }
+ addResult(n);
+ input.value="";
+}
+
+timerInterval=setInterval(()=>{
+ seconds--;
+ if(seconds<=0)seconds=30;
+ document.getElementById("timer").textContent=seconds;
+},1000);
+
+updateDashboard();
+</script>
+</body>
+</html>
